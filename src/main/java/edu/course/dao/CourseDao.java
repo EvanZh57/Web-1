@@ -3,24 +3,74 @@ package edu.course.dao;
 import edu.course.model.Course;
 import edu.course.model.StudentAccount;
 
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
-/** 数据访问接口：把「数据库」抽象成一组方法，Service/Controller 只依赖本接口。 */
-public interface CourseDao {
+/** 数据访问层：通过 JDBC 连接外部 MySQL 数据库，自行编写查询与结果映射。 */
+public final class CourseDao {
 
-    StudentAccount findStudentById(String studentId);
+    private final String url;
+    private final String user;
+    private final String password;
 
-    List<Course> findAllCourses();
+    public CourseDao() {
+        this.url = System.getenv("COURSE_DB_URL");
+        this.user = System.getenv("COURSE_DB_USER");
+        this.password = System.getenv("COURSE_DB_PASSWORD");
+    }
 
-    Course findCourseById(String courseId);
+    private Connection open() throws SQLException {
+        if (url == null || url.isBlank()) {
+            throw new IllegalStateException("未配置环境变量 COURSE_DB_URL");
+        }
+        return DriverManager.getConnection(url, user, password);
+    }
 
-    /** 剩余名额增减（delta 为负表示选课、为正表示退课），名额不足或课程不存在返回 false。 */
-    boolean updateRemaining(String courseId, int delta);
+    public StudentAccount findStudentById(String studentId) {
+        if (studentId == null || studentId.isEmpty()) {
+            return null;
+        }
+        String sql = "SELECT student_id, student_name, password FROM student WHERE student_id = ?";
+        try (Connection conn = open();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, studentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new StudentAccount(rs.getString("student_id"),
+                            rs.getString("student_name"),
+                            rs.getString("password"));
+                }
+                return null;
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("查询学生失败", e);
+        }
+    }
 
-    Set<String> findSelectedCourseIds(String studentId);
-
-    boolean addSelection(String studentId, String courseId);
-
-    boolean removeSelection(String studentId, String courseId);
+    public List<Course> findAllCourses() {
+        String sql = "SELECT course_id, course_name, teacher_name, credits, capacity, remaining "
+                + "FROM course ORDER BY course_id";
+        List<Course> result = new ArrayList<>();
+        try (Connection conn = open();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                result.add(new Course(
+                        rs.getString("course_id"),
+                        rs.getString("course_name"),
+                        rs.getString("teacher_name"),
+                        rs.getInt("credits"),
+                        rs.getInt("capacity"),
+                        rs.getInt("remaining")));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("查询课程失败", e);
+        }
+        return result;
+    }
 }

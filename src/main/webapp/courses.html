@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高校选课系统 · 可选课程</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="card wide">
+        <header class="page-header">
+            <h1>可选课程</h1>
+            <a href="index.html" id="logoutLink" class="link">退出登录</a>
+        </header>
+        <p id="message" class="message" role="alert"></p>
+        <table id="courseTable" hidden>
+            <thead>
+                <tr>
+                    <th>课程编号</th>
+                    <th>课程名称</th>
+                    <th>教师姓名</th>
+                    <th>学分</th>
+                    <th>课程容量</th>
+                    <th>剩余名额</th>
+                </tr>
+            </thead>
+            <tbody id="courseBody"></tbody>
+        </table>
+    </main>
+    <script src="js/courses.js"></script>
+</body>
+</html>

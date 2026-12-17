@@ -1,32 +1,43 @@
 package edu.course.service;
 
+import edu.course.dao.CourseDao;
 import edu.course.model.Course;
 import edu.course.model.Student;
+import edu.course.model.StudentAccount;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** 业务层接口：封装登录、选课、退课等用例，Controller 只调用本接口。 */
-public interface CourseService {
+/** 业务逻辑层：验证学生身份、筛选可选课程。 */
+public final class CourseService {
 
-    record MergeFailure(String courseId, String message) {
+    private final CourseDao dao;
+
+    public CourseService(CourseDao dao) {
+        if (dao == null) {
+            throw new NullPointerException("dao");
+        }
+        this.dao = dao;
     }
 
-    record MergeResult(List<String> merged, List<MergeFailure> failures) {
+    public Student login(String studentId, String password) {
+        if (studentId == null || studentId.isBlank() || password == null || password.isBlank()) {
+            return null;
+        }
+        StudentAccount account = dao.findStudentById(studentId);
+        if (account == null || !account.password().equals(password)) {
+            return null;
+        }
+        return new Student(account.studentId(), account.studentName());
     }
 
-    Student login(String studentId, String password);
-
-    List<Course> getAllCourses();
-
-    List<Course> search(String keyword);
-
-    List<Course> getSelectedCourses(String studentId);
-
-    /** 选课，成功返回 null，失败返回原因。 */
-    String enroll(String studentId, String courseId);
-
-    /** 退课，成功返回 null，失败返回原因。 */
-    String drop(String studentId, String courseId);
-
-    MergeResult merge(String studentId, List<String> courseIds);
+    public List<Course> getAvailableCourses() {
+        List<Course> result = new ArrayList<>();
+        for (Course course : dao.findAllCourses()) {
+            if (course.remaining() > 0) {
+                result.add(course);
+            }
+        }
+        return result;
+    }
 }
