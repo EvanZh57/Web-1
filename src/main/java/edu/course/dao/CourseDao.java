@@ -18,6 +18,15 @@ public final class CourseDao {
     private final String user;
     private final String password;
 
+    static {
+        // 容器内 DriverManager 可能先于本 webapp 类加载器初始化，需显式注册 MySQL 驱动
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
     public CourseDao() {
         this.url = System.getenv("COURSE_DB_URL");
         this.user = System.getenv("COURSE_DB_USER");
